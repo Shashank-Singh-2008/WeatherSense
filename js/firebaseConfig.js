@@ -44,13 +44,13 @@ import {
  * ⬇️ PASTE YOUR FIREBASE NPM / SDK CONFIGURATION HERE ⬇️
  * ============================================================================ */
 export const firebaseConfig = {
-  apiKey: "YOUR_API_KEY_HERE",
-  authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_PROJECT_ID.appspot.com",
-  messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-  appId: "YOUR_APP_ID",
-  measurementId: "YOUR_MEASUREMENT_ID"
+  apiKey: "AIzaSyBAbNFiXpQAaROMigxIokVnJq07wwHSr4c",
+  authDomain: "weather-sense-ai.firebaseapp.com",
+  projectId: "weather-sense-ai",
+  storageBucket: "weather-sense-ai.firebasestorage.app",
+  messagingSenderId: "561123367571",
+  appId: "1:561123367571:web:26641c007eeb1718650b66",
+  measurementId: "G-143CLDS56T"
 };
 /* ============================================================================
  * ⬆️ END OF FIREBASE CONFIGURATION ⬆️
