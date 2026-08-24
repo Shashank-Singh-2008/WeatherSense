@@ -1,0 +1,23 @@
+{
+  "name": "weathersense-ai",
+  "version": "2.5.0",
+  "description": "WeatherSense AI - Understand Weather. Make Better Decisions.",
+  "main": "index.html",
+  "scripts": {
+    "dev": "npx serve -l 3000 .",
+    "start": "npx serve -l 3000 .",
+    "build": "echo 'Static build ready'"
+  },
+  "keywords": [
+    "weather",
+    "meteorology",
+    "ai",
+    "rag",
+    "intelligence",
+    "open-meteo",
+    "leaflet",
+    "charts"
+  ],
+  "author": "WeatherSense Team",
+  "license": "MIT"
+}
