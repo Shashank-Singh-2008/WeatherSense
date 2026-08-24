@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "name": "weathersense-ai",
+  "outputDirectory": ".",
   "cleanUrls": true,
   "headers": [
     {
