@@ -7,6 +7,7 @@
 
 import { store } from './weatherState.js';
 import { calculateWeatherImpact } from './impactEngine.js';
+import { saveChatMessageToFirestore } from './firebaseConfig.js';
 
 // Internal Developer-Managed Gemini API Key (No user configuration in frontend)
 const DEVELOPER_GEMINI_API_KEY = '';
@@ -223,12 +224,20 @@ export class WeatherAIChat {
       unitPref: currentPref
     };
 
+    // Save User Message to Cloud Firestore
+    saveChatMessageToFirestore('user', question, {
+      city: loc.name,
+      admin1: loc.admin1,
+      temp: context.temp
+    });
+
     // Execute RAG Classification & Retrieval
     const ragResult = this.classifyAndRetrieve(question);
 
     // Strict Domain Boundary Gating
     if (!ragResult.isWeather) {
       const offTopicResponse = this.generateOffTopicResponse(question, context);
+      saveChatMessageToFirestore('assistant', offTopicResponse, { domain: 'guardrail_rejection' });
       await this.streamText(offTopicResponse, onChunk, onComplete);
       this.isResponding = false;
       return;
@@ -238,6 +247,7 @@ export class WeatherAIChat {
     if (this.geminiApiKey) {
       try {
         const response = await this.callGeminiAPI(question, context, ragResult.chunks);
+        saveChatMessageToFirestore('assistant', response, { provider: 'gemini', city: loc.name });
         await this.streamText(response, onChunk, onComplete);
         this.isResponding = false;
         return;
@@ -248,6 +258,11 @@ export class WeatherAIChat {
 
     // High-precision RAG Contextual Reasoning Engine
     const answer = this.generateRAGResponse(question, context, ragResult, weatherData);
+    saveChatMessageToFirestore('assistant', answer, {
+      provider: 'rag_engine',
+      city: loc.name,
+      category: ragResult.category
+    });
     await this.streamText(answer, onChunk, onComplete);
     this.isResponding = false;
   }

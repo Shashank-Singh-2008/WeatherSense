@@ -13,6 +13,7 @@ import { WeatherSimulator } from './simulator.js';
 import { analyzeBestTimes, ACTIVITIES } from './bestTime.js';
 import { planRoute } from './routePlanner.js';
 import { WeatherTrendsController } from './trends.js';
+import { initFirebase, loadUserPreferencesFromFirestore, saveUserPreferencesToFirestore } from './firebaseConfig.js';
 
 class WeatherApp {
   constructor() {
@@ -36,6 +37,13 @@ class WeatherApp {
     // Check stored theme
     if (store.theme === 'dark') {
       document.body.classList.add('dark-mode');
+    }
+
+    // Initialize Google Firebase Backend
+    try {
+      await initFirebase();
+    } catch (fbErr) {
+      console.warn('Firebase initialization notice:', fbErr);
     }
 
     // Subscribe to state changes
