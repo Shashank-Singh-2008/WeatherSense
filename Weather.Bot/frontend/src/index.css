@@ -1,0 +1,148 @@
+@import "tailwindcss";
+
+:root {
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  --font-display: 'Outfit', 'Inter', sans-serif;
+  
+  --bg-dark: #07090e;
+  --card-bg: #0a0e17;
+  --card-inner: #0e1320;
+  --card-border: #161d2d;
+  --card-border-light: #1e273a;
+  --accent-cyan: #38bdf8;
+  --accent-blue: #3b82f6;
+  --accent-indigo: #6366f1;
+  --accent-amber: #f59e0b;
+  --accent-rose: #f43f5e;
+  --accent-emerald: #10b981;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--bg-dark);
+  color: #f1f5f9;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-sans);
+}
+
+/* Custom dark card styling */
+.dark-panel {
+  background-color: #0a0e17;
+  border: 1px solid #161d2d;
+  border-radius: 1rem;
+}
+
+.dark-pill {
+  background-color: #0e1320;
+  border: 1px solid #192235;
+  border-radius: 0.75rem;
+}
+
+.dark-pill-btn {
+  background-color: #0e1320;
+  border: 1px solid #1e273a;
+  transition: all 0.2s ease;
+}
+
+.dark-pill-btn:hover {
+  border-color: #2e3b56;
+  background-color: #131a2c;
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
+  background: #0a0e17;
+}
+::-webkit-scrollbar-thumb {
+  background: #1e273a;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #334155;
+}
+
+/* Animations */
+@keyframes pulse-subtle {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.6; transform: scale(1.05); }
+}
+.animate-pulse-subtle {
+  animation: pulse-subtle 2s infinite ease-in-out;
+}
+
+@keyframes typing {
+  0% { transform: translateY(0); opacity: 0.4; }
+  50% { transform: translateY(-5px); opacity: 1; }
+  100% { transform: translateY(0); opacity: 0.4; }
+}
+.typing-dot:nth-child(1) { animation: typing 1s infinite 0s; }
+.typing-dot:nth-child(2) { animation: typing 1s infinite 0.2s; }
+.typing-dot:nth-child(3) { animation: typing 1s infinite 0.4s; }
+
+/* Equalizer Soundwave Animation */
+@keyframes soundwave {
+  0%, 100% { height: 4px; }
+  50% { height: 16px; }
+}
+.equalizer-bar:nth-child(1) { animation: soundwave 0.8s ease-in-out infinite 0.1s; }
+.equalizer-bar:nth-child(2) { animation: soundwave 0.8s ease-in-out infinite 0.3s; }
+.equalizer-bar:nth-child(3) { animation: soundwave 0.8s ease-in-out infinite 0.2s; }
+.equalizer-bar:nth-child(4) { animation: soundwave 0.8s ease-in-out infinite 0.4s; }
+
+/* Message entrance animation */
+@keyframes msgAppear {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.message-enter {
+  animation: msgAppear 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Shimmer aura */
+@keyframes shimmerGlow {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.shimmer-text {
+  background: linear-gradient(90deg, #38bdf8 0%, #818cf8 25%, #c084fc 50%, #38bdf8 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: shimmerGlow 4s linear infinite;
+}
+
+/* Glowing pulse for active voice listening */
+@keyframes voiceRipple {
+  0% {
+    box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.6);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgba(244, 63, 94, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(244, 63, 94, 0);
+  }
+}
+.voice-listening-ring {
+  animation: voiceRipple 1.4s infinite cubic-bezier(0.4, 0, 0.6, 1);
+}

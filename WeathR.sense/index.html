@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WeatherSense AI — Understand Weather. Make Better Decisions.</title>
+  <meta name="description"
+    content="Next-generation weather intelligence platform powered by AI, real-time risk scoring, what-if scenario simulations, and interactive radar." />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600&display=swap"
+    rel="stylesheet" />
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+
+  <!-- Core App Stylesheets -->
+  <link rel="stylesheet" href="css/main.css" />
+  <link rel="stylesheet" href="css/components.css" />
+</head>
+
+<body>
+
+  <div class="app-container">
+
+    <!-- Mobile Backdrop -->
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+    <!-- SIDEBAR NAVIGATION -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <a class="brand-logo" onclick="window.app.switchView('dashboard')">
+          <span class="brand-icon">🌦️</span>
+          <span>WeatherSense</span>
+          <span class="brand-badge">AI</span>
+        </a>
+        <div class="tagline">
+          Understand Weather.<br>
+          Make Better Decisions.
+        </div>
+      </div>
+
+      <nav class="nav-section">
+        <div class="nav-label">Core Intelligence</div>
+        <div class="nav-item active" data-view="dashboard">
+          <span class="nav-icon">▦</span>
+          <span>Dashboard</span>
+        </div>
+        <div class="nav-item" data-view="ai-chat">
+          <span class="nav-icon">💬</span>
+          <span>AI Chat Assistant</span>
+        </div>
+        <div class="nav-item" data-view="weather-map">
+          <span class="nav-icon">🗺️</span>
+          <span>Weather Map</span>
+        </div>
+        <div class="nav-item" data-view="alerts">
+          <span class="nav-icon">🔔</span>
+          <span>Alerts & Warnings</span>
+          <span class="nav-badge" id="alertsCountBadge">2</span>
+        </div>
+
+        <div class="nav-label">Decision Tools</div>
+        <div class="nav-item" data-view="simulator">
+          <span class="nav-icon">⚡</span>
+          <span>What-If Simulator</span>
+        </div>
+        <div class="nav-item" data-view="best-time">
+          <span class="nav-icon">⏱️</span>
+          <span>Best Time Finder</span>
+        </div>
+        <div class="nav-item" data-view="route-planner">
+          <span class="nav-icon">🧭</span>
+          <span>Route Planner</span>
+        </div>
+        <div class="nav-item" data-view="history-trends">
+          <span class="nav-icon">📊</span>
+          <span>History & Trends</span>
+        </div>
+        <div class="nav-item" data-view="settings">
+          <span class="nav-icon">⚙️</span>
+          <span>Settings</span>
+        </div>
+      </nav>
+
+      <!-- Emergency Tactical Card -->
+      <div class="emergency-card">
+        <div class="emergency-header">
+          <span>🚨</span>
+          <span>Emergency Mode</span>
+        </div>
+        <p>Severe meteorological risk detected in target regions.</p>
+        <button class="emergency-btn" id="emergencySidebarBtn">
+          <span>Tactical HUD</span>
+          <span>→</span>
+        </button>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="status-indicator">
+          <span class="status-dot"></span>
+          <span>AI Engine Online</span>
+        </div>
+        <span>v2.5 Pro</span>
+      </div>
+    </aside>
+
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="main-content">
+
+      <!-- TOPBAR -->
+      <header class="topbar">
+        <button id="mobileMenuBtn" class="mobile-menu-toggle" aria-label="Toggle Navigation">☰</button>
+
+        <!-- Global Search & Autocomplete -->
+        <div class="search-container">
+          <div class="search-input-wrapper">
+            <span class="search-icon">🔍</span>
+            <input id="topSearchInput" class="search-input" type="text"
+              placeholder="Search any city worldwide or ask WeatherSense AI..." autocomplete="off" />
+          </div>
+          <div id="searchResultsDropdown" class="search-results-dropdown"></div>
+        </div>
+
+        <!-- Topbar Actions -->
+        <div class="topbar-actions">
+          <div id="locationBadgeBtn" class="location-badge-btn" title="Click to change location">
+            <span class="location-icon">📍</span>
+            <span id="currentLocationText">Lucknow, Uttar Pradesh ▾</span>
+          </div>
+
+          <button id="geoBtn" class="geo-btn" title="Use My GPS Location">🎯</button>
+          <button id="unitToggleBtn" class="unit-toggle-btn" title="Switch °C / °F">🌡️</button>
+          <button id="themeToggleBtn" class="theme-toggle-btn" title="Toggle Dark/Light Mode">🌓</button>
+          <button id="refreshBtn" class="refresh-btn" title="Refresh Live Data">🔄</button>
+        </div>
+      </header>
+
+
+      <!-- ======================================================================
+         VIEW 1: DASHBOARD
+         ====================================================================== -->
+      <div id="view-dashboard" class="view-panel active">
+
+        <!-- TOP 3-COLUMN GRID -->
+        <section class="grid-3">
+
+          <!-- 1. HERO WEATHER CARD -->
+          <div class="card weather-hero-card">
+            <div class="weather-canvas-container">
+              <canvas id="weatherHeroCanvas" class="weather-canvas"></canvas>
+            </div>
+
+            <div class="weather-hero-content">
+              <div class="weather-hero-header">
+                <div id="heroLocation" class="weather-location-badge">
+                  <span class="live-indicator"></span>
+                  <span>● NOW · Lucknow</span>
+                </div>
+                <span class="weather-updated-time">Live Doppler Sync</span>
+              </div>
+
+              <div class="weather-temp-group">
+                <div id="heroTemp" class="weather-temp-main">
+                  26<span class="weather-temp-unit">°C</span>
+                </div>
+                <div id="heroCondition" class="weather-condition-title">
+                  🌧️ Light Rain
+                </div>
+                <div id="heroFeelsLike" class="weather-feels-like">
+                  Feels like 28°C
+                </div>
+              </div>
+
+              <div class="weather-details-bar">
+                <div class="weather-detail-item">
+                  <span class="detail-label">💧 Humidity</span>
+                  <span id="heroHumidity" class="detail-val">89%</span>
+                </div>
+                <div class="weather-detail-item">
+                  <span class="detail-label">💨 Wind</span>
+                  <span id="heroWind" class="detail-val">18 km/h</span>
+                </div>
+                <div class="weather-detail-item">
+                  <span class="detail-label">🌡️ Pressure</span>
+                  <span id="heroPressure" class="detail-val">1008 hPa</span>
+                </div>
+                <div class="weather-detail-item">
+                  <span class="detail-label">👁️ Visibility</span>
+                  <span id="heroVisibility" class="detail-val">6 km</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. IMPACT SCORE CARD -->
+          <div class="card impact-card">
+            <div class="card-title">
+              <span>Weather Impact Score</span>
+              <span class="title-action" id="whyScoreBtn">Why this score? ℹ️</span>
+            </div>
+
+            <div class="score-container">
+              <div class="score-gauge-wrapper">
+                <svg class="score-gauge-svg" viewBox="0 0 120 120">
+                  <circle class="score-gauge-bg" cx="60" cy="60" r="50"></circle>
+                  <circle id="impactGaugeFill" class="score-gauge-fill" cx="60" cy="60" r="50" stroke="#f39a22">
+                  </circle>
+                </svg>
+                <div class="score-text-center">
+                  <span id="impactScoreNumber" class="score-number">72</span>
+                  <span class="score-total">/100</span>
+                </div>
+              </div>
+
+              <div class="impact-status-group">
+                <div id="impactBadge" class="impact-badge high">High Impact</div>
+                <p id="impactSummaryText" class="impact-desc">
+                  Rainfall and humidity may cause waterlogging in low-lying corridors.
+                </p>
+              </div>
+            </div>
+
+            <div id="impactMetricsContainer" class="impact-metrics-grid">
+              <!-- Dynamic Sub-scores -->
+            </div>
+          </div>
+
+          <!-- 3. ALERTS CARD -->
+          <div class="card alerts-card">
+            <div class="card-title">
+              <span>Active Alerts</span>
+              <span class="title-action" onclick="window.app.switchView('alerts')">View All →</span>
+            </div>
+
+            <div id="alertsContainer" class="alert-list">
+              <!-- Populated via impact engine -->
+            </div>
+
+            <a class="view-all-alerts-link" onclick="window.app.switchView('alerts')">
+              Manage Emergency Advisories →
+            </a>
+          </div>
+
+        </section>
+
+
+        <!-- MAP PREVIEW SECTION -->
+        <section class="card map-card mt-5">
+          <div class="map-header">
+            <div class="card-title" style="margin-bottom:0;">
+              <span>🗺️ Live Weather & Risk Map</span>
+            </div>
+
+            <div class="map-legend">
+              <span class="legend-item"><span class="legend-dot low"></span> Low</span>
+              <span class="legend-item"><span class="legend-dot mod"></span> Moderate</span>
+              <span class="legend-item"><span class="legend-dot high"></span> High</span>
+              <span class="legend-item"><span class="legend-dot severe"></span> Severe</span>
+            </div>
+
+            <div class="map-layer-controls">
+              <button class="map-layer-btn active" data-layer="radar">Precipitation Radar</button>
+              <button class="map-layer-btn" data-layer="risk">Risk Zones</button>
+              <button class="map-layer-btn" data-layer="temp">Thermal Map</button>
+            </div>
+          </div>
+
+          <div class="map-viewport">
+            <div id="leafletMap"></div>
+
+            <!-- Floating Tactical HUD on Map -->
+            <div class="map-risk-hud">
+              <strong>⚠️ Lucknow Corridor — High Risk</strong>
+              <p>Convective cell active. Heavy rain expected with possible waterlogging.</p>
+              <div class="hud-actions">
+                <button class="hud-btn-primary" onclick="window.app.switchView('weather-map')">Expand Full Map</button>
+                <button class="hud-btn-primary" style="background:#475569;"
+                  onclick="window.app.switchView('route-planner')">Route Risk</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+
+        <!-- LOWER 3-COLUMN GRID -->
+        <section class="grid-3 mt-5">
+
+          <!-- 1. HOURLY FORECAST -->
+          <div class="card">
+            <div class="card-title">
+              <span>24-Hour Forecast</span>
+              <span class="title-action" onclick="window.app.switchView('best-time')">Activity Window →</span>
+            </div>
+            <div id="hourlyScroll" class="hourly-scroll-container">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <!-- 2. WHAT-IF SIMULATOR MINI -->
+          <div class="card">
+            <div class="card-title">
+              <span>🔮 What-If Simulator</span>
+              <span class="title-action" onclick="window.app.switchView('simulator')">Advanced Labs →</span>
+            </div>
+
+            <div class="simulator-select-group">
+              <select id="scenarioSelect" class="sim-select">
+                <option value="Increase Rainfall by 50%">Increase Rainfall by 50%</option>
+                <option value="Increase Temperature by 4°C">Increase Temperature by 4°C</option>
+                <option value="Increase Wind Speed by 30%">Increase Wind Speed by 30%</option>
+                <option value="Heavy Rain for 3 Hours">Heavy Rain for 3 Hours</option>
+                <option value="Flash Flood">Severe Flash Flood + Lightning Surge</option>
+              </select>
+            </div>
+
+            <div id="simImpactFlow" class="impact-flow-container">
+              <div class="flow-node">🌧️ Rainfall ↑</div>
+              <span class="flow-arrow">→</span>
+              <div class="flow-node">🌊 Flood Risk ↑</div>
+              <span class="flow-arrow">→</span>
+              <div class="flow-node">🚗 Traffic Delay</div>
+            </div>
+
+            <p id="simulationText" class="sim-result-text">
+              Increasing rainfall by 50% raises flood risk, causing traffic disruption in lowlands.
+            </p>
+
+            <button id="simRunBtn" class="sim-run-btn">
+              <span>⚡ Run Simulation</span>
+            </button>
+          </div>
+
+          <!-- 3. ASK WEATHERSENSE AI MINI -->
+          <div class="card">
+            <div class="card-title">
+              <span>🤖 Ask WeatherSense AI</span>
+              <span class="title-action" onclick="window.app.switchView('ai-chat')">Open Assistant →</span>
+            </div>
+
+            <div class="chat-questions-list">
+              <div class="chat-prompt-pill" data-question="Is it safe to travel tomorrow?">
+                <span>Is it safe to travel tomorrow?</span>
+                <span>→</span>
+              </div>
+              <div class="chat-prompt-pill" data-question="Best time for outdoor activity?">
+                <span>Best time for outdoor activity?</span>
+                <span>→</span>
+              </div>
+              <div class="chat-prompt-pill" data-question="Show flood risk in my area">
+                <span>Show flood risk in my area</span>
+                <span>→</span>
+              </div>
+              <div class="chat-prompt-pill" data-question="Will it rain tomorrow evening?">
+                <span>Will it rain tomorrow evening?</span>
+                <span>→</span>
+              </div>
+            </div>
+
+            <div class="chat-input-wrapper">
+              <input id="chatInput" class="chat-input-field" placeholder="Ask anything about weather..." />
+              <button id="chatSendBtn" class="chat-send-btn" title="Send Query">➤</button>
+            </div>
+          </div>
+
+        </section>
+
+      </div>
+
+
+      <!-- ======================================================================
+         VIEW 2: DEDICATED AI CHAT ASSISTANT
+         ====================================================================== -->
+      <div id="view-ai-chat" class="view-panel">
+        <div class="card full-chat-box">
+          <div class="card-title"
+            style="padding:16px 20px; border-bottom:1px solid var(--border-card); margin-bottom:0; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <div
+                style="width:38px; height:38px; border-radius:12px; background:linear-gradient(135deg, var(--accent-purple), var(--accent-blue)); display:flex; align-items:center; justify-content:center; font-size:20px; color:white; box-shadow:0 0 14px var(--accent-purple-glow);">
+                🤖
+              </div>
+              <div>
+                <div style="font-size:16px; font-weight:800; display:flex; align-items:center; gap:8px;">
+                  WeatherSense Grounded AI
+                  <span class="live-indicator"
+                    style="width:6px; height:6px; background:#10b981; border-radius:50%; box-shadow:0 0 8px #10b981;"></span>
+                </div>
+                <div style="font-size:11.5px; color:var(--text-muted);">Real-time meteorological context · Zero
+                  hallucination mode</div>
+              </div>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <!-- Temperature Unit Preference Toggle -->
+              <div class="chat-unit-toggle-group">
+                <button class="chat-unit-btn active" data-chat-unit="c" title="Prefer Celsius (°C)">°C</button>
+                <button class="chat-unit-btn" data-chat-unit="f" title="Prefer Fahrenheit (°F)">°F</button>
+                <button class="chat-unit-btn" data-chat-unit="both" title="Show Dual (°C / °F)">Dual</button>
+              </div>
+              <button class="map-layer-btn" onclick="document.getElementById('fullChatMessages').innerHTML=''">🗑️
+                Clear</button>
+            </div>
+          </div>
+
+          <!-- Chat Persona Mode Switcher -->
+          <div class="chat-persona-bar">
+            <button class="persona-chip active" data-mode="all">🌟 All-Round</button>
+            <button class="persona-chip" data-mode="agri">🌾 Kisan / Agri</button>
+            <button class="persona-chip" data-mode="travel">🚗 Travel & Roads</button>
+            <button class="persona-chip" data-mode="disaster">⚡ Severe Hazards</button>
+            <button class="persona-chip" data-mode="activity">🏃 Best Time</button>
+            <button class="persona-chip" data-mode="simulator">🔮 What-If Lab</button>
+          </div>
+
+          <div id="fullChatMessages" class="full-chat-messages">
+            <div class="chat-msg assistant">
+              <div class="chat-avatar">🌦️</div>
+              <div class="chat-bubble">
+                <div
+                  style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; border-bottom:1px solid var(--border-subtle); padding-bottom:4px;">
+                  <strong style="font-size:13px; color:var(--accent-purple);">WeatherSense AI Intelligence</strong>
+                  <span
+                    style="font-size:10px; padding:2px 6px; border-radius:4px; background:rgba(16,185,129,0.1); color:#10b981; font-weight:700;">LIVE
+                    SYNC</span>
+                </div>
+                <p>Hello! I am your <strong>WeatherSense Grounded Meteorological Assistant</strong>. I have synchronized
+                  with live Doppler observations and atmospheric sensors.</p>
+                <p style="margin-top:8px;">You can ask in English, हिन्दी, or Hinglish about <strong>travel safety,
+                    flood assessments, wheat/paddy crop decisions, outdoor sports windows,</strong> or <strong>custom
+                    what-if scenarios</strong>.</p>
+
+                <div class="chat-quick-followups mt-3">
+                  <span style="font-size:10px; color:var(--text-muted); font-weight:700;">Try asking:</span>
+                  <button class="followup-btn"
+                    onclick="window.app.handleQuickPrompt('Kal baarish hogi kya Lucknow mein?')">🇮🇳 Kal baarish hogi
+                    kya?</button>
+                  <button class="followup-btn"
+                    onclick="window.app.handleQuickPrompt('Is it safe to drive on highway tomorrow?')">🚗 Highway Travel
+                    Safety</button>
+                  <button class="followup-btn"
+                    onclick="window.app.handleQuickPrompt('Should I irrigate wheat crop this week?')">🌾 Wheat Crop
+                    Irrigation</button>
+                  <button class="followup-btn" onclick="window.app.handleQuickPrompt('Show active disaster alerts')">🚨
+                    Severe Alerts</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Chat Input Footer -->
+          <div style="padding:14px 20px; background:var(--bg-card); border-top:1px solid var(--border-card);">
+            <!-- Quick action chips row -->
+            <div id="chatQuickActionChips" class="chat-action-chips-row">
+              <button class="quick-chip-btn"
+                onclick="window.app.handleQuickPrompt('Will it rain tomorrow evening?')">🌧️ Rain Timing</button>
+              <button class="quick-chip-btn"
+                onclick="window.app.handleQuickPrompt('Is flood risk elevated in low-lying corridors?')">🌊 Flood
+                Assessment</button>
+              <button class="quick-chip-btn"
+                onclick="window.app.handleQuickPrompt('Best morning hour for jogging or cycling')">🏃 Best Jogging
+                Hour</button>
+              <button class="quick-chip-btn"
+                onclick="window.app.handleQuickPrompt('What if rainfall increases by 50%?')">🔮 Simulate +50%
+                Rain</button>
+            </div>
+
+            <div class="chat-input-wrapper mt-2">
+              <input id="fullChatInput" class="chat-input-field"
+                placeholder="Ask anything in English, हिन्दी or Hinglish (e.g. 'Can I host a garden party on Sunday?')..." />
+              <button id="fullChatVoiceBtn" class="chat-voice-btn" title="Voice Input">🎤</button>
+              <button id="fullChatSendBtn" class="chat-send-btn" title="Send Message">➤</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- ======================================================================
+         VIEW 3: EXPANDED WEATHER MAP
+         ====================================================================== -->
+      <div id="view-weather-map" class="view-panel">
+        <div class="card">
+          <div class="card-title">
+            <span>🗺️ Global & Regional Radar Operations Map</span>
+            <div class="map-layer-controls">
+              <button class="map-layer-btn active" data-layer="radar">Doppler Radar</button>
+              <button class="map-layer-btn" data-layer="risk">Hazard Zones</button>
+              <button class="map-layer-btn" data-layer="temp">Surface Temp</button>
+            </div>
+          </div>
+          <p style="font-size:13px; color:var(--text-muted); margin-bottom:14px;">
+            Click anywhere on the map to inspect micro-climate coordinates and inspect local risk indicators.
+          </p>
+          <div style="height:620px; border-radius:12px; overflow:hidden; position:relative;">
+            <div id="leafletMapExpanded" style="width:100%; height:100%;"></div>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- ======================================================================
+         VIEW 4: ALERTS & WARNINGS HUB
+         ====================================================================== -->
+      <div id="view-alerts" class="view-panel">
+        <div class="card">
+          <div class="card-title">
+            <span>🚨 Meteorological Warnings & Emergency Advisories</span>
+            <span class="impact-badge severe">High Alert Mode</span>
+          </div>
+
+          <div id="alertsContainer" class="grid-2 mt-4">
+            <!-- Dynamically populated per selected location -->
+          </div>
+
+          <div class="mt-6">
+            <h3 style="font-size:16px; margin-bottom:12px;">Emergency Preparedness Protocol</h3>
+            <div class="emergency-checklist">
+              <label class="checklist-item">
+                <input type="checkbox" checked />
+                <span>Charge mobile phones, backup batteries, and portable LED lights.</span>
+              </label>
+              <label class="checklist-item">
+                <input type="checkbox" checked />
+                <span>Keep drinking water and emergency medications readily accessible.</span>
+              </label>
+              <label class="checklist-item">
+                <input type="checkbox" />
+                <span>Inspect stormwater drainage grates around private premises.</span>
+              </label>
+              <label class="checklist-item">
+                <input type="checkbox" />
+                <span>Verify emergency contact numbers for state disaster management authority (SDMA).</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- ======================================================================
+         VIEW 5: WHAT-IF SIMULATOR LAB
+         ====================================================================== -->
+      <div id="view-simulator" class="view-panel">
+        <div class="card">
+          <div class="card-title">
+            <span>🔮 Advanced Meteorological "What-If" Simulation Engine</span>
+          </div>
+          <p style="font-size:13px; color:var(--text-muted); margin-bottom:20px;">
+            Adjust physical atmosphere parameters below to model cascading flood risks, municipal traffic gridlock, and
+            power infrastructure vulnerabilities.
+          </p>
+
+          <div class="grid-2">
+            <!-- Parameter Controls -->
+            <div
+              style="background:var(--bg-card-subtle); padding:20px; border-radius:12px; border:1px solid var(--border-subtle);">
+              <h4 style="font-size:14px; margin-bottom:16px;">Simulation Parameters</h4>
+
+              <div class="sim-slider-row">
+                <div class="sim-slider-label">
+                  <span>🌧️ Rainfall Surge Multiplier</span>
+                  <span id="simRainVal" style="color:var(--accent-purple); font-weight:700;">+50%</span>
+                </div>
+                <input id="simRainSlider" type="range" class="sim-slider" min="1.0" max="3.0" step="0.1" value="1.5" />
+              </div>
+
+              <div class="sim-slider-row">
+                <div class="sim-slider-label">
+                  <span>🌡️ Temperature Shift</span>
+                  <span id="simTempVal" style="color:var(--accent-purple); font-weight:700;">+0°C</span>
+                </div>
+                <input id="simTempSlider" type="range" class="sim-slider" min="-8" max="12" step="1" value="0" />
+              </div>
+
+              <div class="sim-slider-row">
+                <div class="sim-slider-label">
+                  <span>💨 Wind Gust Intensity</span>
+                  <span id="simWindVal" style="color:var(--accent-purple); font-weight:700;">+0%</span>
+                </div>
+                <input id="simWindSlider" type="range" class="sim-slider" min="1.0" max="2.5" step="0.1" value="1.0" />
+              </div>
+
+              <div class="sim-slider-row">
+                <div class="sim-slider-label">
+                  <span>⏱️ Storm Duration</span>
+                  <span id="simDurationVal" style="color:var(--accent-purple); font-weight:700;">3 hrs</span>
+                </div>
+                <input id="simDurationSlider" type="range" class="sim-slider" min="1" max="12" step="1" value="3" />
+              </div>
+            </div>
+
+            <!-- Calculated Impact Metrics -->
+            <div>
+              <h4 style="font-size:14px; margin-bottom:16px;">Projected Impact Forecast</h4>
+
+              <div class="grid-2">
+                <div class="card" style="padding:16px; text-align:center; background:var(--bg-card-subtle);">
+                  <div style="font-size:12px; color:var(--text-muted);">Flood Inundation Risk</div>
+                  <div id="simOutFlood" style="font-size:32px; font-weight:800; color:#ef4444; margin-top:4px;">78%
+                  </div>
+                </div>
+                <div class="card" style="padding:16px; text-align:center; background:var(--bg-card-subtle);">
+                  <div style="font-size:12px; color:var(--text-muted);">Traffic Transit Delay</div>
+                  <div id="simOutTraffic" style="font-size:32px; font-weight:800; color:#f59e0b; margin-top:4px;">+45m
+                  </div>
+                </div>
+                <div class="card" style="padding:16px; text-align:center; background:var(--bg-card-subtle);">
+                  <div style="font-size:12px; color:var(--text-muted);">Power Grid Strain</div>
+                  <div id="simOutGrid" style="font-size:32px; font-weight:800; color:#6339d9; margin-top:4px;">62%</div>
+                </div>
+                <div class="card" style="padding:16px; text-align:center; background:var(--bg-card-subtle);">
+                  <div style="font-size:12px; color:var(--text-muted);">Outdoor Safety Index</div>
+                  <div id="simOutSafety" style="font-size:32px; font-weight:800; color:#10b981; margin-top:4px;">25%
+                  </div>
+                </div>
+              </div>
+
+              <div id="fullSimOutputText" class="sim-result-text mt-4">
+                Simulation calculating physics models...
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- ======================================================================
+         VIEW 6: BEST TIME FINDER
+         ====================================================================== -->
+      <div id="view-best-time" class="view-panel">
+        <div class="card">
+          <div class="card-title">
+            <span>⏱️ Best Time Finder — Activity & Logistics Scheduler</span>
+          </div>
+          <p style="font-size:13px; color:var(--text-muted); margin-bottom:18px;">
+            Select an activity to analyze hour-by-hour weather suitability, thermal comfort, and precipitation windows.
+          </p>
+
+          <div class="activity-chips-bar">
+            <div class="activity-chip active" data-activity="running">🏃 Running / Jogging</div>
+            <div class="activity-chip" data-activity="cycling">🚴 Cycling / Commute</div>
+            <div class="activity-chip" data-activity="outdoor_event">🎪 Outdoor Event</div>
+            <div class="activity-chip" data-activity="drone">🚁 Drone Flying</div>
+            <div class="activity-chip" data-activity="stargazing">🔭 Stargazing</div>
+            <div class="activity-chip" data-activity="construction">🏗️ Construction</div>
+            <div class="activity-chip" data-activity="drying">👕 Laundry / Drying</div>
+          </div>
+
+          <div id="bestTimeSummary"
+            style="margin-top:16px; padding:14px; background:var(--bg-card-subtle); border-radius:10px; font-size:13px;">
+            <!-- Top Window text -->
+          </div>
+
+          <div id="bestTimeTimeline" class="suitability-timeline">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+
+
+      <!-- ======================================================================
+         VIEW 7: ROUTE PLANNER
+         ====================================================================== -->
+      <div id="view-route-planner" class="view-panel">
+        <div class="card">
+          <div class="card-title">
+            <span>🧭 Route Weather Risk Planner</span>
+          </div>
+          <p style="font-size:13px; color:var(--text-muted); margin-bottom:18px;">
+            Analyze atmospheric hazard segments along highway corridors and calculate optimal departure times.
+          </p>
+
+          <div class="route-input-grid">
+            <div>
+              <label
+                style="font-size:12px; font-weight:600; color:var(--text-muted); display:block; margin-bottom:4px;">Origin
+                City / Town</label>
+              <input id="routeFromInput" class="sim-select" value="Lucknow"
+                placeholder="e.g. Lucknow, Delhi, Mumbai..." />
+            </div>
+            <div>
+              <label
+                style="font-size:12px; font-weight:600; color:var(--text-muted); display:block; margin-bottom:4px;">Destination
+                City / Town</label>
+              <input id="routeToInput" class="sim-select" value="Kanpur" placeholder="e.g. Kanpur, Agra, Pune..." />
+            </div>
+            <button id="planRouteBtn" class="sim-run-btn" style="margin-top:20px; padding:12px 24px;">Analyze
+              Route</button>
+          </div>
+
+          <!-- Quick Popular Corridor Shortcuts -->
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:18px;">
+            <span style="font-size:11.5px; font-weight:700; color:var(--text-muted);">Quick Corridors:</span>
+            <button class="quick-chip-btn" onclick="window.app.setQuickRoute('Lucknow', 'Kanpur')">Lucknow ➔
+              Kanpur</button>
+            <button class="quick-chip-btn" onclick="window.app.setQuickRoute('Delhi', 'Agra')">Delhi ➔ Agra</button>
+            <button class="quick-chip-btn" onclick="window.app.setQuickRoute('Mumbai', 'Pune')">Mumbai ➔ Pune</button>
+            <button class="quick-chip-btn" onclick="window.app.setQuickRoute('Lucknow', 'Ayodhya')">Lucknow ➔
+              Ayodhya</button>
+            <button class="quick-chip-btn" onclick="window.app.setQuickRoute('Bengaluru', 'Chennai')">Bengaluru ➔
+              Chennai</button>
+            <button class="quick-chip-btn" onclick="window.app.setQuickRoute('Delhi', 'Jaipur')">Delhi ➔ Jaipur</button>
+          </div>
+
+          <div id="routeSummaryBadge"
+            style="padding:14px; background:var(--bg-card-subtle); border-radius:10px; margin-bottom:16px;">
+            <!-- Route risk summary -->
+          </div>
+
+          <div id="routeWaypointsContainer">
+            <!-- Waypoint cards -->
+          </div>
+        </div>
+      </div>
+
+
+      <!-- ======================================================================
+         VIEW 8: HISTORY & TRENDS
+         ====================================================================== -->
+      <div id="view-history-trends" class="view-panel">
+        <div class="card">
+          <div class="card-title">
+            <span>📊 14-Day Meteorological Trends & Analytics</span>
+          </div>
+
+          <div class="grid-2 mt-4">
+            <div class="card" style="background:var(--bg-card-subtle); height:340px;">
+              <div style="font-size:13px; font-weight:700; margin-bottom:8px;">Temperature Fluctuation (High vs Low)
+              </div>
+              <div style="height:280px; position:relative;">
+                <canvas id="tempTrendChart"></canvas>
+              </div>
+            </div>
+
+            <div class="card" style="background:var(--bg-card-subtle); height:340px;">
+              <div style="font-size:13px; font-weight:700; margin-bottom:8px;">Daily Precipitation Accumulation (mm)
+              </div>
+              <div style="height:280px; position:relative;">
+                <canvas id="precipTrendChart"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- ======================================================================
+         VIEW 9: EMERGENCY TACTICAL MODE HUD
+         ====================================================================== -->
+      <div id="view-emergency-mode" class="view-panel">
+        <div class="emergency-banner">
+          <div style="display:flex; align-items:center; gap:12px;">
+            <span style="font-size:28px;">🚨</span>
+            <div>
+              <h3 style="font-size:16px; font-weight:800;">TACTICAL EMERGENCY DISASTER RESPONSE MODE</h3>
+              <p style="font-size:12px; opacity:0.9;">Direct coordination hub for severe weather alerts, shelters, and
+                SOS hotlines.</p>
+            </div>
+          </div>
+          <button class="hud-btn-primary" style="background:white; color:#991b1b; font-weight:800;"
+            onclick="window.app.switchView('dashboard')">Exit Emergency Mode</button>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">📞 Emergency Contacts Directory</div>
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              <div
+                style="display:flex; justify-content:space-between; padding:12px; background:var(--bg-card-subtle); border-radius:8px;">
+                <strong>National Disaster Management (NDRF)</strong>
+                <a href="tel:1078" style="color:var(--accent-red); font-weight:800; text-decoration:none;">1078</a>
+              </div>
+              <div
+                style="display:flex; justify-content:space-between; padding:12px; background:var(--bg-card-subtle); border-radius:8px;">
+                <strong>State Emergency Relief Cell (UP SDMA)</strong>
+                <a href="tel:1070" style="color:var(--accent-red); font-weight:800; text-decoration:none;">1070</a>
+              </div>
+              <div
+                style="display:flex; justify-content:space-between; padding:12px; background:var(--bg-card-subtle); border-radius:8px;">
+                <strong>Police / Central Emergency SOS</strong>
+                <a href="tel:112" style="color:var(--accent-red); font-weight:800; text-decoration:none;">112</a>
+              </div>
+              <div
+                style="display:flex; justify-content:space-between; padding:12px; background:var(--bg-card-subtle); border-radius:8px;">
+                <strong>Ambulance Medical Emergency</strong>
+                <a href="tel:108" style="color:var(--accent-red); font-weight:800; text-decoration:none;">108</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">🛡️ Designated Storm Shelters Nearby</div>
+            <div id="sheltersContainer" style="display:flex; flex-direction:column; gap:10px;">
+              <!-- Dynamically populated per location -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- ======================================================================
+         VIEW 10: SETTINGS
+         ====================================================================== -->
+      <div id="view-settings" class="view-panel">
+        <div class="card" style="max-width:650px;">
+          <div class="card-title">⚙️ Measurement & Unit Settings</div>
+
+          <div style="display:flex; flex-direction:column; gap:20px; margin-top:16px;">
+            <div>
+              <label style="font-size:14px; font-weight:700; display:block; margin-bottom:6px;">Temperature Measurement
+                Unit</label>
+              <p style="font-size:12.5px; color:var(--text-muted); margin-bottom:14px; line-height:1.5;">
+                Choose your preferred unit for displaying live temperatures across the dashboard, hourly forecasts,
+                route planner, and AI weather assistant.
+              </p>
+              <div class="chat-unit-toggle-group" style="display:flex; gap:12px;">
+                <button id="settingsUnitCelsiusBtn" class="chat-unit-btn active" data-settings-unit="c"
+                  style="padding:10px 24px; font-size:14px; font-weight:700;"
+                  onclick="store.units.temp='c'; localStorage.setItem('ws_unit_temp','c'); store.notify('units_changed');">
+                  🌡️ Celsius (°C)
+                </button>
+                <button id="settingsUnitFahrenheitBtn" class="chat-unit-btn" data-settings-unit="f"
+                  style="padding:10px 24px; font-size:14px; font-weight:700;"
+                  onclick="store.units.temp='f'; localStorage.setItem('ws_unit_temp','f'); store.notify('units_changed');">
+                  🌡️ Fahrenheit (°F)
+                </button>
+              </div>
+            </div>
+
+            <div
+              style="display:flex; align-items:center; gap:12px; margin-top:8px; border-top:1px solid var(--border-subtle); padding-top:16px;">
+              <button id="saveSettingsBtn" class="sim-run-btn" style="width:180px;">Save Preference</button>
+              <span id="settingsSavedToast" style="display:none; font-size:12.5px; color:#10b981; font-weight:700;">✅
+                Temperature unit preference saved!</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+  </div>
+
+
+  <!-- ==========================================================================
+     GLOBAL MODALS
+     ========================================================================== -->
+  <div id="modalOverlay" class="modal-overlay">
+    <div class="modal-content">
+      <button id="modalCloseBtn" class="modal-close-btn">&times;</button>
+      <div class="modal-header">
+        <h3 id="modalTitle" class="modal-title">Modal Title</h3>
+        <p id="modalSubtitle" class="modal-subtitle">Modal Subtitle</p>
+      </div>
+      <div id="modalBody">
+        <!-- Modal Content Body -->
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ==========================================================================
+     FLOATING SIDE CHATBOT POP-UP WIDGET
+     ========================================================================== -->
+  <div id="floatingChatWidget" class="floating-chat-widget">
+    <!-- Popup Header -->
+    <div class="floating-chat-header">
+      <div style="display:flex; align-items:center; gap:8px;">
+        <div class="floating-bot-avatar">🤖</div>
+        <div>
+          <div style="font-size:13.5px; font-weight:800; display:flex; align-items:center; gap:6px;">
+            <span>WeatherSense AI</span>
+            <span class="live-indicator"
+              style="width:6px; height:6px; background:#10b981; border-radius:50%; box-shadow:0 0 6px #10b981;"></span>
+          </div>
+          <div style="font-size:10px; color:var(--text-muted);">Grounded Intelligence · Live Sync</div>
+        </div>
+      </div>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <!-- Floating Unit Preference Selector -->
+        <div class="chat-unit-toggle-group">
+          <button class="chat-unit-btn active" data-floating-unit="c" title="Celsius (°C)">°C</button>
+          <button class="chat-unit-btn" data-floating-unit="f" title="Fahrenheit (°F)">°F</button>
+          <button class="chat-unit-btn" data-floating-unit="both" title="Dual (°C/°F)">Dual</button>
+        </div>
+        <button id="floatingExpandBtn" class="floating-header-btn" title="Expand to Full View">↗</button>
+        <button id="floatingCloseBtn" class="floating-header-btn" title="Close">✕</button>
+      </div>
+    </div>
+
+    <!-- Persona Mode Selector -->
+    <div class="chat-persona-bar" style="padding:6px 12px; font-size:11px;">
+      <button class="persona-chip active" data-floating-mode="all">🌟 All</button>
+      <button class="persona-chip" data-floating-mode="agri">🌾 Agri</button>
+      <button class="persona-chip" data-floating-mode="travel">🚗 Travel</button>
+      <button class="persona-chip" data-floating-mode="disaster">⚡ Alerts</button>
+      <button class="persona-chip" data-floating-mode="activity">🏃 Best Time</button>
+      <button class="persona-chip" data-floating-mode="simulator">🔮 What-If</button>
+    </div>
+
+    <!-- Messages Stream -->
+    <div id="floatingChatMessages" class="floating-chat-messages">
+      <div class="chat-msg assistant">
+        <div class="chat-avatar">🌦️</div>
+        <div class="chat-bubble">
+          <div
+            style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; border-bottom:1px solid var(--border-subtle); padding-bottom:3px;">
+            <strong style="font-size:12px; color:var(--accent-purple);">WeatherSense Grounded AI</strong>
+            <span
+              style="font-size:9px; padding:1px 5px; border-radius:4px; background:rgba(16,185,129,0.1); color:#10b981; font-weight:700;">ONLINE</span>
+          </div>
+          <p style="font-size:12.5px;">Hi! I'm your meteorological intelligence assistant. Ask me anything about current
+            weather, travel safety, crop advice, or storm risks!</p>
+          <div class="chat-quick-followups" style="margin-top:8px;">
+            <button class="followup-btn" style="font-size:10.5px;"
+              onclick="window.app.handleFloatingQuickPrompt('Will it rain tomorrow?')">🌧️ Rain tomorrow?</button>
+            <button class="followup-btn" style="font-size:10.5px;"
+              onclick="window.app.handleFloatingQuickPrompt('Is highway travel safe?')">🚗 Travel Safety</button>
+            <button class="followup-btn" style="font-size:10.5px;"
+              onclick="window.app.handleFloatingQuickPrompt('Wheat crop irrigation advice')">🌾 Crop Advice</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer Input Area -->
+    <div class="floating-chat-footer">
+      <div id="floatingQuickChips" class="chat-action-chips-row" style="margin-bottom:8px; padding-bottom:2px;">
+        <button class="quick-chip-btn" onclick="window.app.handleFloatingQuickPrompt('Rain forecast for next 24h')">🌧️
+          Rain 24h</button>
+        <button class="quick-chip-btn" onclick="window.app.handleFloatingQuickPrompt('Show flood hazard index')">🌊
+          Flood Risk</button>
+        <button class="quick-chip-btn" onclick="window.app.handleFloatingQuickPrompt('Best time for jogging today')">🏃
+          Jogging</button>
+      </div>
+
+      <div class="chat-input-wrapper">
+        <input id="floatingChatInput" class="chat-input-field" placeholder="Ask WeatherSense AI..." />
+        <button id="floatingVoiceBtn" class="chat-voice-btn" title="Voice Input"
+          style="width:34px; height:34px; font-size:14px;">🎤</button>
+        <button id="floatingSendBtn" class="chat-send-btn" title="Send"
+          style="width:34px; height:34px; font-size:13px;">➤</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Action Button (FAB) -->
+  <button id="floatingChatTriggerBtn" class="floating-chat-trigger" title="Ask WeatherSense AI">
+    <span class="floating-trigger-icon">🤖</span>
+    <span class="floating-trigger-text">Ask AI</span>
+    <span class="floating-trigger-dot"></span>
+  </button>
+
+
+  <!-- External Libraries -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- Application Modules -->
+  <script type="module" src="js/app.js"></script>
+
+</body>
+
+</html>
